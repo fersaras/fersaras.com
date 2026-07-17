@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <style>
+    :root { --indigo:#4F46E5; --indigo-osc:#3730A3; --gris:#6B7280; }
+    * { box-sizing:border-box; }
+    body { font-family: Arial, Helvetica, sans-serif; color:#111827; margin:0; padding:16px 18px; font-size:13px; }
+    h2 { color:var(--indigo); margin:0 0 12px; font-size:18px; }
+    label { display:block; font-weight:bold; margin:9px 0 3px; font-size:12px; }
+    input, select, textarea { width:100%; padding:8px; border:1px solid #D1D5DB; border-radius:6px; font-size:13px; font-family:inherit; }
+    .fila { display:flex; gap:10px; } .fila > div { flex:1; }
+    .btn { background:var(--indigo); color:#fff; border:none; padding:11px 18px; border-radius:8px; font-size:14px; font-weight:bold; cursor:pointer; margin-top:14px; }
+    .btn:hover { background:var(--indigo-osc); }
+    .msg { margin-top:12px; padding:12px; border-radius:8px; display:none; }
+    .msg.ok { background:#ECFDF5; color:#065F46; display:block; }
+    .msg.err { background:#FEF2F2; color:#991B1B; display:block; }
+    .nota { font-size:11px; color:var(--gris); margin-top:2px; }
+    select#existente { margin-bottom:6px; }
+  </style>
+</head>
+<body>
+  <h2>👤 Cliente / Paciente</h2>
+
+  <label>Editar uno existente (opcional)</label>
+  <select id="existente" onchange="cargar()"><option value="">— Nuevo cliente —</option></select>
+
+  <input type="hidden" id="id">
+  <label>Nombre y apellidos / Razón social *</label>
+  <input type="text" id="nombre">
+
+  <div class="fila">
+    <div>
+      <label>NIF / DNI *</label>
+      <input type="text" id="nif">
+    </div>
+    <div>
+      <label>Teléfono</label>
+      <input type="text" id="telefono">
+    </div>
+  </div>
+
+  <label>Dirección</label>
+  <input type="text" id="direccion">
+
+  <div class="fila">
+    <div>
+      <label>CP</label>
+      <input type="text" id="cp">
+    </div>
+    <div>
+      <label>Ciudad</label>
+      <input type="text" id="ciudad">
+    </div>
+    <div>
+      <label>Provincia</label>
+      <input type="text" id="provincia">
+    </div>
+  </div>
+
+  <label>Email</label>
+  <input type="email" id="email">
+
+  <label>Notas (opcional)</label>
+  <textarea id="notas" rows="2"></textarea>
+  <div class="nota">El NIF y la dirección del cliente son obligatorios en la factura por normativa.</div>
+
+  <button class="btn" onclick="guardar()" id="btn">Guardar cliente</button>
+  <div class="msg" id="msg"></div>
+
+  <script>
+    var CLIENTES = [];
+    function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+    google.script.run.withSuccessHandler(function(d){
+      CLIENTES = d.clientes || [];
+      var sel = document.getElementById('existente');
+      CLIENTES.forEach(function(c){
+        var o = document.createElement('option');
+        o.value = c.id; o.textContent = c.nombre + (c.nif?' ('+c.nif+')':'');
+        sel.appendChild(o);
+      });
+    }).getDatosParaFormulario();
+
+    function cargar(){
+      var id = document.getElementById('existente').value;
+      var c = CLIENTES.filter(function(x){return String(x.id)===String(id);})[0];
+      var campos = ['id','nombre','nif','direccion','cp','ciudad','provincia','email','telefono','notas'];
+      campos.forEach(function(k){ document.getElementById(k).value = c ? (c[k]||'') : (k==='id'?'':''); });
+      if(!c) document.getElementById('id').value='';
+    }
+
+    function guardar(){
+      var msg = document.getElementById('msg'); msg.className='msg';
+      var nombre = document.getElementById('nombre').value.trim();
+      var nif = document.getElementById('nif').value.trim();
+      if(!nombre || !nif){ msg.className='msg err'; msg.textContent='⚠️ El nombre y el NIF son obligatorios.'; return; }
+
+      var c = {
+        id: document.getElementById('id').value,
+        nombre: nombre, nif: nif,
+        direccion: document.getElementById('direccion').value.trim(),
+        cp: document.getElementById('cp').value.trim(),
+        ciudad: document.getElementById('ciudad').value.trim(),
+        provincia: document.getElementById('provincia').value.trim(),
+        email: document.getElementById('email').value.trim(),
+        telefono: document.getElementById('telefono').value.trim(),
+        notas: document.getElementById('notas').value.trim()
+      };
+      document.getElementById('btn').textContent='Guardando…';
+      google.script.run
+        .withSuccessHandler(function(){
+          msg.className='msg ok';
+          msg.textContent='✅ Cliente guardado. Ya puedes crear facturas para él/ella.';
+          document.getElementById('btn').textContent='Guardar cliente';
+        })
+        .withFailureHandler(function(e){
+          msg.className='msg err'; msg.textContent='⚠️ '+(e.message||e);
+          document.getElementById('btn').textContent='Guardar cliente';
+        })
+        .guardarCliente(c);
+    }
+  </script>
+</body>
+</html>
