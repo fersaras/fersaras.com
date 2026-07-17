@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <style>
+    :root { --indigo:#4F46E5; --indigo-osc:#3730A3; --gris:#6B7280; --gris-cl:#F3F4F6; }
+    * { box-sizing: border-box; }
+    body { font-family: Arial, Helvetica, sans-serif; color:#111827; margin:0; padding:16px 18px; font-size:13px; }
+    h2 { color: var(--indigo); margin:0 0 14px; font-size:18px; }
+    label { display:block; font-weight:bold; margin:10px 0 4px; font-size:12px; }
+    input, select, textarea { width:100%; padding:8px; border:1px solid #D1D5DB; border-radius:6px; font-size:13px; font-family:inherit; }
+    .fila { display:flex; gap:10px; flex-wrap:wrap; }
+    .fila > div { flex:1; min-width:120px; }
+    table { width:100%; border-collapse:collapse; margin-top:6px; }
+    th { background:var(--indigo-osc); color:#fff; padding:6px; font-size:11px; text-align:left; }
+    td { padding:3px; }
+    td input { padding:6px; }
+    .col-concepto { width:44%; } .col-min { width:70px; }
+    .btn { background:var(--indigo); color:#fff; border:none; padding:11px 18px; border-radius:8px;
+           font-size:14px; font-weight:bold; cursor:pointer; }
+    .btn:hover { background:var(--indigo-osc); }
+    .btn-sec { background:#fff; color:var(--indigo); border:1px solid var(--indigo);
+               padding:6px 12px; border-radius:6px; cursor:pointer; font-size:12px; }
+    .quitar { background:#fff; color:#DC2626; border:1px solid #DC2626; border-radius:6px; cursor:pointer; width:30px; }
+    .resumen { background:var(--gris-cl); border-radius:8px; padding:12px 14px; margin-top:14px; font-size:13px; }
+    .resumen .total { font-weight:bold; font-size:16px; color:var(--indigo); }
+    .msg { margin-top:12px; padding:12px; border-radius:8px; display:none; }
+    .msg.ok { background:#ECFDF5; color:#065F46; display:block; }
+    .msg.err { background:#FEF2F2; color:#991B1B; display:block; }
+    .cargando { opacity:.5; pointer-events:none; }
+    a { color: var(--indigo); }
+    .nota { font-size:11px; color:var(--gris); margin-top:2px; }
+  </style>
+</head>
+<body>
+  <h2>🧾 Nueva factura</h2>
+
+  <div id="form">
+    <div class="fila">
+      <div>
+        <label>Cliente / Paciente</label>
+        <select id="cliente"></select>
+        <div class="nota">¿No está en la lista? Cierra esto y usa 🧾 Facturador → Nuevo cliente.</div>
+      </div>
+      <div style="max-width:150px;">
+        <label>Fecha</label>
+        <input type="date" id="fecha">
+      </div>
+    </div>
+
+    <label>Conceptos</label>
+    <table>
+      <thead>
+        <tr>
+          <th class="col-concepto">Concepto</th>
+          <th class="col-min">Cant.</th>
+          <th class="col-min">Precio (€)</th>
+          <th class="col-min">IVA</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="lineas"></tbody>
+    </table>
+    <button class="btn-sec" onclick="anadirLinea()">➕ Añadir concepto</button>
+
+    <div class="fila" style="margin-top:12px;">
+      <div style="max-width:140px;">
+        <label>Retención IRPF (%)</label>
+        <input type="number" id="irpf" value="0" min="0" step="0.01">
+      </div>
+      <div>
+        <label>Método de pago</label>
+        <input type="text" id="metodoPago">
+      </div>
+      <div style="max-width:150px;">
+        <label>Estado</label>
+        <select id="estado">
+          <option>Pendiente</option>
+          <option>Pagada</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="resumen" id="resumen"></div>
+
+    <div style="margin-top:16px;">
+      <button class="btn" onclick="enviar()" id="btnGenerar">Generar factura (PDF)</button>
+    </div>
+  </div>
+
+  <div class="msg" id="msg"></div>
+
+  <script>
+    var CLIENTES = [];
+
+    function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+    // Cargar datos iniciales
+    google.script.run.withSuccessHandler(function(d){
+      CLIENTES = d.clientes || [];
+      var sel = document.getElementById('cliente');
+      if (CLIENTES.length === 0) {
+        sel.innerHTML = '<option value="">— No hay clientes guardados —</option>';
+      } else {
+        sel.innerHTML = CLIENTES.map(function(c){
+          return '<option value="'+esc(c.id)+'">'+esc(c.nombre)+(c.nif?' ('+esc(c.nif)+')':'')+'</option>';
+        }).join('');
+      }
+      document.getElementById('fecha').value = d.hoy;
+      document.getElementById('irpf').value = d.irpfDefault || 0;
+      document.getElementById('metodoPago').value = d.metodoPago || '';
+      anadirLinea();
+    }).getDatosParaFormulario();
+
+    function anadirLinea(concepto){
+      var tr = document.createElement('tr');
+      tr.innerHTML =
+        '<td><input type="text" class="c-concepto" placeholder="Sesión de psicología" value="'+(concepto||'')+'"></td>'+
+        '<td><input type="number" class="c-cant" value="1" min="0" step="1" oninput="calc()"></td>'+
+        '<td><input type="number" class="c-precio" value="0" min="0" step="0.01" oninput="calc()"></td>'+
+        '<td><select class="c-iva" onchange="calc()"><option value="0">Exento</option><option value="21">21%</option><option value="10">10%</option><option value="4">4%</option></select></td>'+
+        '<td><button class="quitar" onclick="this.closest(\'tr\').remove();calc()">✕</button></td>';
+      document.getElementById('lineas').appendChild(tr);
+      calc();
+    }
+
+    function leerLineas(){
+      var filas = document.querySelectorAll('#lineas tr');
+      var lineas = [];
+      filas.forEach(function(tr){
+        var concepto = tr.querySelector('.c-concepto').value.trim();
+        var cantidad = parseFloat(tr.querySelector('.c-cant').value) || 0;
+        var precio   = parseFloat(tr.querySelector('.c-precio').value) || 0;
+        var iva      = parseFloat(tr.querySelector('.c-iva').value) || 0;
+        if (concepto) lineas.push({concepto:concepto, cantidad:cantidad, precio:precio, iva:iva});
+      });
+      return lineas;
+    }
+
+    function euro(n){
+      var p = (Number(n)||0).toFixed(2).split('.');
+      return p[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+p[1]+' €';
+    }
+
+    function calc(){
+      var lineas = leerLineas();
+      var base=0, iva=0, exenta=true;
+      lineas.forEach(function(l){
+        var sub=l.cantidad*l.precio; base+=sub; iva+=sub*l.iva/100; if(l.iva>0) exenta=false;
+      });
+      var irpfPct = parseFloat(document.getElementById('irpf').value)||0;
+      var irpf = base*irpfPct/100;
+      var total = base+iva-irpf;
+      var html = '<div>Base imponible: <strong>'+euro(base)+'</strong></div>';
+      html += '<div>IVA: <strong>'+(exenta?'Exento (art. 20.Uno.3º)':euro(iva))+'</strong></div>';
+      if(irpfPct>0) html += '<div>Retención IRPF ('+irpfPct+'%): <strong>-'+euro(irpf)+'</strong></div>';
+      html += '<div class="total" style="margin-top:6px;">TOTAL: '+euro(total)+'</div>';
+      document.getElementById('resumen').innerHTML = html;
+    }
+
+    function enviar(){
+      var clienteId = document.getElementById('cliente').value;
+      var lineas = leerLineas();
+      var msg = document.getElementById('msg');
+      msg.className='msg';
+      if(!clienteId){ mostrarError('Selecciona un cliente. Si no tienes ninguno, créalo primero desde el menú.'); return; }
+      if(lineas.length===0){ mostrarError('Añade al menos un concepto con importe.'); return; }
+
+      document.getElementById('form').classList.add('cargando');
+      document.getElementById('btnGenerar').textContent = 'Generando…';
+
+      var datos = {
+        clienteId: clienteId,
+        fecha: document.getElementById('fecha').value,
+        lineas: lineas,
+        irpf: parseFloat(document.getElementById('irpf').value)||0,
+        metodoPago: document.getElementById('metodoPago').value,
+        estado: document.getElementById('estado').value
+      };
+
+      google.script.run
+        .withSuccessHandler(function(r){
+          msg.className='msg ok';
+          msg.innerHTML = '✅ Factura <strong>'+esc(r.numero)+'</strong> creada.<br>'+
+                          '<a href="'+r.urlPdf+'" target="_blank">📄 Abrir PDF</a>';
+          document.getElementById('form').style.display='none';
+        })
+        .withFailureHandler(function(e){ mostrarError(e.message||e); })
+        .crearFactura(datos);
+    }
+
+    function mostrarError(txt){
+      document.getElementById('form').classList.remove('cargando');
+      document.getElementById('btnGenerar').textContent = 'Generar factura (PDF)';
+      var msg = document.getElementById('msg');
+      msg.className='msg err';
+      msg.textContent = '⚠️ '+txt;
+    }
+  </script>
+</body>
+</html>
