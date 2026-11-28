@@ -1,0 +1,68 @@
+:root{
+  --blue:#8fb9e3;        /* azul principal (de la bolsa Riverland) */
+  --blue-deep:#5f93c6;
+  --blue-soft:#d6e6f5;
+  --blue-mist:#eef5fb;
+  --ink:#10263d;         /* tinta oscura, como el logo */
+  --ink-soft:#3d5873;
+  --kraft:#c9a173;       /* kraft de la bolsa, acento cálido */
+  --radius:22px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;font-family:"Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--blue-mist);line-height:1.6}
+.sea{position:fixed;inset:0;z-index:-1;background:
+  radial-gradient(1200px 600px at 85% -10%,#fff8 0,#fff0 60%),
+  radial-gradient(900px 500px at 0% 100%,var(--blue-deep) 0,#0000 70%),
+  linear-gradient(180deg,var(--blue-soft),var(--blue) 70%)}
+.sea::after{content:"";position:absolute;inset:0;opacity:.35;background-image:repeating-linear-gradient(115deg,#fff0 0 18px,#ffffff55 18px 20px);animation:drift 24s linear infinite}
+@keyframes drift{to{background-position:200px 0}}
+
+.nav-wrap{position:sticky;top:0;z-index:10;padding:14px 16px}
+.nav{max-width:1000px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 14px 10px 22px;background:#ffffffcc;backdrop-filter:blur(10px);border-radius:999px;box-shadow:0 8px 30px #10263d22}
+.brand{font-weight:800;letter-spacing:-.02em;color:var(--ink);text-decoration:none}
+.nav ul{list-style:none;margin:0;padding:0;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.nav a{display:block;padding:8px 14px;border-radius:999px;color:var(--ink-soft);text-decoration:none;font-weight:600;font-size:.92rem;transition:.2s}
+.nav ul a:hover{background:var(--blue-soft);color:var(--ink)}
+.nav ul a.current{background:var(--blue);color:var(--ink)}
+.nav a.cta{background:var(--ink);color:#fff}
+.nav a.cta:hover,.nav a.cta.current{background:var(--blue-deep);color:#fff}
+
+main{flex:1;width:100%;max-width:960px;margin:28px auto 56px;padding:0 16px}
+.page{display:none;background:#ffffffee;border-radius:32px;padding:clamp(28px,6vw,64px);box-shadow:0 30px 70px #10263d26;border:1px solid #fff}
+.page.active{display:block;animation:in .5s ease both}
+@keyframes in{from{opacity:0;transform:translateY(14px)}}
+.eyebrow{margin:0 0 10px;text-transform:uppercase;letter-spacing:.16em;font-size:.78rem;font-weight:800;color:var(--blue-deep)}
+h1{margin:0 0 16px;font-size:clamp(2.1rem,6vw,3.8rem);line-height:1.05;letter-spacing:-.03em;font-weight:900}
+.lead{font-size:1.15rem;color:var(--ink-soft);max-width:60ch;margin:0 0 28px}
+#home{text-align:center}#home .lead{margin-inline:auto}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:26px}
+#home .actions{justify-content:center}
+.btn{display:inline-block;border:0;cursor:pointer;font:inherit;font-weight:700;padding:13px 26px;border-radius:999px;text-decoration:none;transition:.2s}
+.btn-primary{background:var(--blue);color:var(--ink);box-shadow:0 6px 0 var(--blue-deep)}
+.btn-primary:hover{transform:translateY(2px);box-shadow:0 4px 0 var(--blue-deep)}
+.btn-ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.btn-ghost:hover{background:var(--ink);color:#fff}
+.btn-soft{background:var(--blue-soft);color:var(--ink);padding:10px 22px}
+.btn-soft:hover{background:var(--blue)}
+.pills{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.pills span{padding:6px 14px;border-radius:999px;background:var(--blue-soft);color:var(--ink);font-size:.85rem;font-weight:700;border-bottom:3px solid var(--kraft)}
+.grid{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.card{background:var(--blue-mist);border:1px solid var(--blue-soft);border-radius:var(--radius);padding:26px;transition:.25s;display:flex;flex-direction:column;align-items:flex-start}
+.card:hover{transform:translateY(-4px);box-shadow:0 16px 36px #10263d1f;border-color:var(--blue)}
+.card h3{margin:0 0 8px;font-size:1.25rem;line-height:1.25}
+.card p{margin:0 0 18px;color:var(--ink-soft)}
+.card .btn{margin-top:auto}
+.ico{width:48px;height:48px;border-radius:14px;background:var(--blue);display:grid;place-items:center;font-size:1.4rem;margin-bottom:14px}
+.form{display:grid;gap:18px;max-width:560px}
+label{display:grid;gap:6px;font-weight:700;font-size:.9rem}
+input,textarea{font:inherit;padding:12px 14px;border-radius:14px;border:2px solid var(--blue-soft);background:#fff;color:var(--ink)}
+input:focus,textarea:focus{outline:none;border-color:var(--blue-deep);box-shadow:0 0 0 4px #8fb9e355}
+footer{background:var(--ink);color:#cfe0f1;text-align:center;padding:22px 16px;font-size:.88rem}
+
+@media (max-width:640px){
+  .nav{border-radius:24px;flex-direction:column;padding:12px}
+  .nav ul{justify-content:center}
+  .nav a{padding:7px 11px}
+}
+@media (prefers-reduced-motion:reduce){.sea::after{animation:none}}
